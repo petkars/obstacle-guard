@@ -8,3 +8,4 @@ __pycache__/
 coverage*.html
 coverage.xml
 envelope.csv
+build-core/

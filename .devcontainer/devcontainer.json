@@ -1,0 +1,37 @@
+{
+  "name": "obstacle-guard (ROS 2 Jazzy + Gazebo Harmonic)",
+  "build": {
+    "dockerfile": "../docker/Dockerfile",
+    "context": ".."
+  },
+  "workspaceMount": "source=${localWorkspaceFolder},target=/ws,type=bind",
+  "workspaceFolder": "/ws",
+  "remoteUser": "ubuntu",
+  "runArgs": [
+    "--gpus", "all",
+    "--network", "host",
+    "--ipc", "host"
+  ],
+  "containerEnv": {
+    "DISPLAY": "${localEnv:DISPLAY}",
+    "ROS_DOMAIN_ID": "42"
+  },
+  "mounts": [
+    "source=/tmp/.X11-unix,target=/tmp/.X11-unix,type=bind"
+  ],
+  "customizations": {
+    "vscode": {
+      "extensions": [
+        "ms-vscode.cpptools",
+        "ms-vscode.cmake-tools",
+        "ms-python.python",
+        "redhat.vscode-yaml"
+      ],
+      "settings": {
+        "cmake.sourceDirectory": "/ws/src/obstacle_guard",
+        "cmake.buildDirectory": "/ws/build-core",
+        "C_Cpp.default.cppStandard": "c++17"
+      }
+    }
+  }
+}
