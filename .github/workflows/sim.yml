@@ -17,7 +17,7 @@ jobs:
     continue-on-error: true   # experimental until it has been stable for a few weeks
     timeout-minutes: 60
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - name: Install ROS + Gazebo Harmonic
         run: |
           apt-get update
@@ -37,7 +37,7 @@ jobs:
         run: |
           source install/setup.bash
           python3 -m pytest src/obstacle_guard_sim/test -v --junitxml=sim_results.xml
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         if: always()
         with:
           name: sim-results

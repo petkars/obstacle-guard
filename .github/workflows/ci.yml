@@ -9,7 +9,7 @@ jobs:
     # Plain CMake build of the ROS-free core: fast, runs on every push.
     runs-on: ubuntu-24.04
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - name: Install build deps
         run: sudo apt-get update && sudo apt-get install -y cmake g++ libgtest-dev gcovr
       - name: Configure (Debug + coverage)
@@ -32,7 +32,7 @@ jobs:
           cat known_issues.txt
       - name: Degradation envelope sweep
         run: ./build/envelope_sweep src/obstacle_guard/test/data 20 > envelope.csv
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: core-reports
           path: |
@@ -46,7 +46,7 @@ jobs:
     runs-on: ubuntu-24.04
     container: ros:jazzy
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - name: Install dependencies
         run: |
           apt-get update
@@ -63,7 +63,7 @@ jobs:
           source /opt/ros/jazzy/setup.bash
           colcon test --event-handlers console_direct+ --return-code-on-test-failure
           colcon test-result --verbose
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         if: always()
         with:
           name: ros-test-results
@@ -74,8 +74,8 @@ jobs:
     # sign-off for accepted scenarios, requirement -> test traceability.
     runs-on: ubuntu-24.04
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
         with:
           python-version: '3.12'
       - run: pip install pyyaml pytest
