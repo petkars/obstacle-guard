@@ -1,0 +1,14 @@
+id: SIM-02
+title: Box beyond the field does not stop the robot
+rationale: Availability check. A guard that always stops is safe and useless.
+requirements: [REQ-06, REQ-02]
+hazards: [H3]
+review: {status: pending, origin: llm, reviewed_by: "", note: "Drafted with an AI assistant during scaffolding. Check geometry, expectations and requirement links, then move to accepted/ and sign."}
+obstacles:
+  - {shape: box, size: [0.5, 0.6, 1.0], position: [6.25, 0.0, 0.5]}
+duration_s: 6
+expect:
+  final_stop: false
+  final_state: OK
+  settle_s: 2.0
+  nearest_m: {value: 6.0, tol: 0.3}

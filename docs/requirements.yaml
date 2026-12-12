@@ -1,0 +1,51 @@
+# Requirements, hazards and safety goals for obstacle_guard.
+#
+# This is a LEARNING EXERCISE in requirements-based testing, written in
+# ISO 26262 vocabulary (HARA, ASIL, safety goals) because that is what
+# automotive/robotics test roles ask for. It is not a safety case. For a real
+# mobile robot the relevant standards would be ISO 3691-4 (driverless
+# industrial trucks), IEC 61496 (protective devices) and ISO 13849.
+# S/E/C ratings below are my own judgement for an indoor warehouse robot.
+
+system: >
+  obstacle_guard turns a 3D LiDAR point cloud into a STOP/GO signal for a slow
+  ground robot. STOP when an obstacle is inside the protective field
+  (0..3.0 m ahead, |y| <= 0.8 m) or when the input cannot be trusted.
+
+hazards:
+  - {id: H1, title: Obstacle in the path is not detected, effect: collision with a person or object,
+     S: 3, E: 3, C: 2, asil: B}
+  - {id: H2, title: Stale or frozen sensor data treated as current, effect: robot drives on an old picture of the world,
+     S: 3, E: 3, C: 2, asil: B}
+  - {id: H3, title: Robot stops when the path is clear, effect: lost productivity, operators start bypassing the guard,
+     S: 1, E: 4, C: 1, asil: QM}
+  - {id: H4, title: Stop decision arrives too late, effect: robot cannot stop within the field,
+     S: 3, E: 3, C: 2, asil: B}
+
+safety_goals:
+  - {id: SG1, hazards: [H1, H4], asil: B, text: The robot shall be commanded to stop whenever an obstacle is inside the protective field, in time to stop before it.}
+  - {id: SG2, hazards: [H2], asil: B, text: The guard shall never output GO based on missing, stale or invalid sensor data.}
+  - {id: SG3, hazards: [H1], asil: B, text: The guard shall detect sensor degradation that could hide an obstacle and fail to STOP.}
+  - {id: AG1, hazards: [H3], asil: QM, text: The guard shall not stop on a clear path under specified sensor conditions (availability goal).}
+
+requirements:
+  - {id: REQ-01, goal: SG1, verify: [UT, REG, SIM],
+     text: "STOP shall be output when any obstacle of at least 0.3 m x 0.3 m x 0.3 m is inside the protective field."}
+  - {id: REQ-02, goal: SG1, verify: [REG, SIM],
+     text: "Reported nearest distance shall be within 0.15 m of ground truth for obstacles up to 10 m."}
+  - {id: REQ-03, goal: SG1, verify: [SIM],
+     text: "Processing time per frame shall be at most 50 ms (measured on target hardware; laptop numbers are indicative)."}
+  - {id: REQ-04, goal: SG2, verify: [SIM],
+     text: "Decisions shall be based on data whose sensor timestamp is at most 300 ms old."}
+  - {id: REQ-05, goal: SG2, verify: [UT, IT, SIM],
+     text: "STOP shall be output before the first frame, and within 300 ms (steady clock) of input stopping or becoming invalid."}
+  - {id: REQ-06, goal: AG1, verify: [UT, REG, SIM],
+     text: "GO shall be output when the field is clear and sensor conditions are nominal."}
+  - {id: REQ-07, goal: SG3, verify: [ENV, SIM],
+     text: "Within the specified envelope (noise <= 2 cm, dropout <= 50 %, invalid points <= 50 %) there shall be no missed obstacle and no false stop; beyond it the guard shall STOP with a FAULT state rather than guess."}
+  - {id: REQ-08, goal: SG3, verify: [ENV, SIM],
+     text: "Loss of part of the field of view (blockage) or of measuring range (fog, dirt) that covers the protective field shall be detected and lead to FAULT_DEGRADED."}
+  - {id: REQ-09, goal: SG1, verify: [SIM],
+     text: "Obstacles at least 0.3 m tall shall be detected anywhere in the protective field, including close to the sensor."}
+  - {id: REQ-10, goal: SG1, verify: [UT, REG],
+     text: "The same input shall always give the same output (deterministic), so regressions are reproducible."}

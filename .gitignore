@@ -1,0 +1,10 @@
+build/
+install/
+log/
+__pycache__/
+.pytest_cache/
+*.gcda
+*.gcno
+coverage*.html
+coverage.xml
+envelope.csv

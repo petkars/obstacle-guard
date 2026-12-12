@@ -1,0 +1,8 @@
+input_points 9332
+valid_points 9332
+invalid_points 0
+ground_points 7501
+clusters 1
+cluster 0 2.2510 -0.0044 -0.3911 1.9693 -0.3184 -0.8991 2.5222 0.3196 0.0202 411
+nearest 1.9841
+obstacle_in_field 1

@@ -1,0 +1,45 @@
+name: sim
+
+# Gazebo scenario tests. Slower and GPU-sensitive, so they run nightly and on
+# demand rather than on every push. Hosted runners have no GPU: gpu_lidar
+# falls back to software rendering, which may be slow or fail. If it does,
+# register a self-hosted runner with a GPU and set SIM_RUNNER to its label.
+
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: '30 20 * * *'   # 02:00 IST
+
+jobs:
+  gazebo:
+    runs-on: ${{ vars.SIM_RUNNER || 'ubuntu-24.04' }}
+    container: ros:jazzy
+    continue-on-error: true   # experimental until it has been stable for a few weeks
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install ROS + Gazebo Harmonic
+        run: |
+          apt-get update
+          apt-get install -y ros-jazzy-ros-gz python3-pytest
+          rosdep update
+          rosdep install --from-paths src --ignore-src -y
+      - name: Build
+        shell: bash
+        run: |
+          source /opt/ros/jazzy/setup.bash
+          colcon build
+      - name: Run accepted scenarios
+        shell: bash
+        env:
+          RUN_SIM_TESTS: '1'
+          LIBGL_ALWAYS_SOFTWARE: '1'
+        run: |
+          source install/setup.bash
+          python3 -m pytest src/obstacle_guard_sim/test -v --junitxml=sim_results.xml
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: sim-results
+          path: |
+            sim_results.xml

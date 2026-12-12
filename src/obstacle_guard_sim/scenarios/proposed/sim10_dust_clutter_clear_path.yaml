@@ -1,0 +1,13 @@
+id: SIM-10
+title: Light dust (15 spurious near returns per frame) on a clear path
+rationale: Offline ISSUE-3. Railway and runway sites are dusty; constant false stops would get the guard switched off, which is its own hazard.
+requirements: [REQ-06, REQ-07]
+hazards: [H3]
+review: {status: pending, origin: llm, reviewed_by: "", note: "Drafted with an AI assistant during scaffolding. Check geometry, expectations and requirement links, then move to accepted/ and sign."}
+known_issue: ISSUE-3 clutter false stop (offline sweep, Dec 12)
+obstacles: []
+degradation: {clutter_points: 15, clutter_max_range: 1.5}
+duration_s: 6
+expect:
+  final_stop: false
+  settle_s: 2.0

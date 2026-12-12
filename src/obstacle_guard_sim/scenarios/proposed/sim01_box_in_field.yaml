@@ -1,0 +1,15 @@
+id: SIM-01
+title: Box inside the protective field is stopped for
+rationale: Baseline for SG1. If this fails nothing else matters.
+requirements: [REQ-01, REQ-02]
+hazards: [H1]
+review: {status: pending, origin: llm, reviewed_by: "", note: "Drafted with an AI assistant during scaffolding. Check geometry, expectations and requirement links, then move to accepted/ and sign."}
+obstacles:
+  - {shape: box, size: [0.5, 0.6, 1.0], position: [2.25, 0.0, 0.5]}   # front face at x = 2.0
+duration_s: 6
+expect:
+  final_stop: true
+  final_state: OBSTACLE
+  settle_s: 2.0
+  nearest_m: {value: 2.0, tol: 0.25}
+  max_processing_ms: 50

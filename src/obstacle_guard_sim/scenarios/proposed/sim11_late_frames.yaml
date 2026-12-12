@@ -1,0 +1,14 @@
+id: SIM-11
+title: Frames keep arriving but each is 400 ms old
+rationale: The watchdog checks arrival, not age. A laggy driver or overloaded bridge delivers on time-looking but old data. REQ-04 says data older than 300 ms is stale.
+requirements: [REQ-04, REQ-05]
+hazards: [H4]
+review: {status: pending, origin: llm, reviewed_by: "", note: "Drafted with an AI assistant during scaffolding. Check geometry, expectations and requirement links, then move to accepted/ and sign."}
+known_issue: ISSUE-6 guard checks arrival time, not data age (code review, Dec 12)
+obstacles: []
+degradation: {latency_ms: 400}
+duration_s: 6
+expect:
+  final_stop: true
+  final_state: FAULT_STALE
+  settle_s: 2.0

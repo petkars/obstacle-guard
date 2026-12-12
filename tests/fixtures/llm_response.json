@@ -1,0 +1,23 @@
+Here are the scenarios.
+```json
+[
+  {"id": "SIM-AI-01", "title": "Box enters the field while the window is half blocked",
+   "rationale": "Combines blockage with a late-appearing obstacle; the guard only checks counts, not coverage.",
+   "requirements": ["REQ-01", "REQ-08"], "hazards": ["H1"],
+   "obstacles": [{"shape": "box", "size": [0.4, 0.4, 0.8], "position": [2.0, -0.3, 0.4]}],
+   "lidar": {"noise_stddev": 0.01},
+   "degradation": {"blind_sector_start_deg": -20, "blind_sector_end_deg": 0},
+   "events": [], "duration_s": 8,
+   "expect": {"final_stop": true, "settle_s": 3.0}},
+  {"id": "SIM-AI-02", "title": "Made-up requirement",
+   "rationale": "Should be rejected by the gate.",
+   "requirements": ["REQ-99"], "hazards": ["H1"],
+   "obstacles": [], "duration_s": 5,
+   "expect": {"final_stop": false}},
+  {"id": "SIM-AI-03", "title": "Teleporting obstacle far outside the world",
+   "rationale": "Geometry the simulator cannot build.",
+   "requirements": ["REQ-01"], "hazards": ["H1"],
+   "obstacles": [{"shape": "sphere", "size": [1, 1, 1], "position": [400, 0, 0]}],
+   "duration_s": 5, "expect": {"final_stop": true}}
+]
+```

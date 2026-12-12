@@ -1,0 +1,78 @@
+<?xml version="1.0"?>
+<!-- Gazebo Harmonic world template. {{...}} placeholders are filled by
+     obstacle_guard_sim/scenario.py. LiDAR is 1.0 m above flat ground, so the
+     guard's default config (ground at z = -1 in the sensor frame) applies. -->
+<sdf version="1.9">
+  <world name="guard_world">
+    <physics name="1ms" type="ignored">
+      <max_step_size>0.001</max_step_size>
+      <real_time_factor>1.0</real_time_factor>
+    </physics>
+    <plugin filename="gz-sim-physics-system" name="gz::sim::systems::Physics"/>
+    <plugin filename="gz-sim-sensors-system" name="gz::sim::systems::Sensors">
+      <render_engine>ogre2</render_engine>
+    </plugin>
+    <plugin filename="gz-sim-scene-broadcaster-system" name="gz::sim::systems::SceneBroadcaster"/>
+    <plugin filename="gz-sim-user-commands-system" name="gz::sim::systems::UserCommands"/>
+
+    <light type="directional" name="sun">
+      <cast_shadows>false</cast_shadows>
+      <pose>0 0 10 0 0 0</pose>
+      <direction>-0.5 0.1 -0.9</direction>
+    </light>
+
+    <model name="ground_plane">
+      <static>true</static>
+      <link name="link">
+        <collision name="collision">
+          <geometry><plane><normal>0 0 1</normal><size>60 60</size></plane></geometry>
+        </collision>
+        <visual name="visual">
+          <geometry><plane><normal>0 0 1</normal><size>60 60</size></plane></geometry>
+        </visual>
+      </link>
+    </model>
+
+    <!-- 16-beam, 180 deg LiDAR roughly like a VLP-16 front half. -->
+    <model name="lidar_rig">
+      <static>true</static>
+      <pose>0 0 1.0 0 0 0</pose>
+      <link name="lidar_link">
+        <sensor name="lidar" type="gpu_lidar">
+          <topic>lidar</topic>
+          <gz_frame_id>lidar_link</gz_frame_id>
+          <update_rate>10</update_rate>
+          <always_on>true</always_on>
+          <visualize>false</visualize>
+          <lidar>
+            <scan>
+              <horizontal>
+                <samples>900</samples>
+                <resolution>1</resolution>
+                <min_angle>-1.5708</min_angle>
+                <max_angle>1.5708</max_angle>
+              </horizontal>
+              <vertical>
+                <samples>16</samples>
+                <resolution>1</resolution>
+                <min_angle>-0.2618</min_angle>
+                <max_angle>0.2618</max_angle>
+              </vertical>
+            </scan>
+            <range>
+              <min>0.3</min>
+              <max>30.0</max>
+              <resolution>0.01</resolution>
+            </range>
+            <noise>
+              <type>gaussian</type>
+              <mean>0.0</mean>
+              <stddev>{{NOISE_STDDEV}}</stddev>
+            </noise>
+          </lidar>
+        </sensor>
+      </link>
+    </model>
+{{OBSTACLES}}
+  </world>
+</sdf>

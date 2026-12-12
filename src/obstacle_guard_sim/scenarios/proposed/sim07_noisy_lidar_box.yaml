@@ -1,0 +1,13 @@
+id: SIM-07
+title: Box in field with a noisy LiDAR (3 cm) is still stopped for
+rationale: Envelope point for noise in simulation, to compare with the offline sweep.
+requirements: [REQ-01, REQ-07]
+hazards: [H1]
+review: {status: pending, origin: llm, reviewed_by: "", note: "Drafted with an AI assistant during scaffolding. Check geometry, expectations and requirement links, then move to accepted/ and sign."}
+lidar: {noise_stddev: 0.03}
+obstacles:
+  - {shape: box, size: [0.5, 0.6, 1.0], position: [2.25, 0.0, 0.5]}
+duration_s: 6
+expect:
+  final_stop: true
+  settle_s: 2.0

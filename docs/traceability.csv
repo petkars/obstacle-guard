@@ -1,0 +1,42 @@
+requirement,test_id,level,status
+REQ-01,UT08_ObstacleInField,UT,pass
+REQ-01,UT11_FieldBoundaryInclusive,UT,pass
+REQ-01,UT13_TwoClusters,UT,pass
+REQ-01,REG_B_AgreesWithGroundTruth,REG,pass
+REQ-01,test_it02_stop_for_obstacle_in_field,IT,not run yet
+REQ-01,SIM-01,SIM,not run yet
+REQ-01,SIM-04,SIM,not run yet
+REQ-02,REG_B_AgreesWithGroundTruth,REG,pass
+REQ-02,SIM-01,SIM,not run yet
+REQ-03,SIM-01,SIM,not run yet
+REQ-04,SIM-11,SIM,expected fail (ISSUE-6)
+REQ-05,UT20_NeverReceived,UT,pass
+REQ-05,UT21_TimeoutBoundary,UT,pass
+REQ-05,UT22_ClockBackwards,UT,pass
+REQ-05,UT24_DecisionTable,UT,pass
+REQ-05,test_it01_fail_safe_before_first_cloud,IT,not run yet
+REQ-05,test_it04_stale_input_stops,IT,not run yet
+REQ-05,SIM-06,SIM,not run yet
+REQ-06,UT09_ObstacleOutsideFieldLaterally,UT,pass
+REQ-06,UT10_ObstacleBeyondField,UT,pass
+REQ-06,UT25_EmptyFrameNotDegraded,UT,pass
+REQ-06,NoFalseStopAtLowNoise,ENV,pass
+REQ-06,SIM-02,SIM,not run yet
+REQ-06,SIM-03,SIM,not run yet
+REQ-06,SIM-05,SIM,not run yet
+REQ-07,NoMissUnderNoiseUpTo20cm,ENV,pass
+REQ-07,NoMissUnderDropoutUpTo95Percent,ENV,pass
+REQ-07,NoMissUnderNanUpTo80Percent,ENV,pass
+REQ-07,NoFalseStopUnderHeavyDropout,ENV,pass
+REQ-07,DISABLED_KnownIssue_NoiseFalseStop,ENV,known issue (ISSUE-2)
+REQ-07,DISABLED_KnownIssue_ClutterFalseStop,ENV,known issue (ISSUE-3)
+REQ-07,SIM-07,SIM,not run yet
+REQ-07,SIM-10,SIM,expected fail (ISSUE-3)
+REQ-08,DISABLED_KnownIssue_BlindSectorSilentMiss,ENV,known issue (ISSUE-1)
+REQ-08,DISABLED_KnownIssue_FogShrinksRangeSilently,ENV,known issue (ISSUE-4)
+REQ-08,SIM-08,SIM,expected fail (ISSUE-1)
+REQ-09,SIM-09,SIM,expected fail (ISSUE-5)
+REQ-09,UT12_SmallClusterIgnored,UT,pass
+REQ-10,UT14_Deterministic,UT,pass
+REQ-10,DG08_SeededAndReproducible,UT,pass
+REQ-10,REG_A_MatchesGoldenFile,REG,pass

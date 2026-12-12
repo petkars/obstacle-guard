@@ -1,0 +1,85 @@
+name: ci
+
+on:
+  push:
+  pull_request:
+
+jobs:
+  core:
+    # Plain CMake build of the ROS-free core: fast, runs on every push.
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install build deps
+        run: sudo apt-get update && sudo apt-get install -y cmake g++ libgtest-dev gcovr
+      - name: Configure (Debug + coverage)
+        run: cmake -S src/obstacle_guard -B build -DCMAKE_BUILD_TYPE=Debug -DOBSTACLE_GUARD_COVERAGE=ON
+      - name: Build
+        run: cmake --build build -j
+      - name: Unit, golden, ground-truth and envelope tests
+        run: ctest --test-dir build --output-on-failure
+      - name: Coverage gate (core library, lines >= 90%)
+        run: |
+          gcovr --root src/obstacle_guard --filter 'src/obstacle_guard/src/(detector|safety_monitor|degradation|io)\.cpp' \
+                --object-directory build --fail-under-line 90 \
+                --xml coverage.xml --html-details coverage.html --print-summary
+      - name: Known issues still reproduce
+        # The DISABLED_KnownIssue_* tests are executable bug reports. If one
+        # starts PASSING, the issue may be fixed: enable it as a real test.
+        run: |
+          ./build/core_tests --gtest_also_run_disabled_tests \
+            --gtest_filter='*KnownIssue*' > known_issues.txt || true
+          cat known_issues.txt
+      - name: Degradation envelope sweep
+        run: ./build/envelope_sweep src/obstacle_guard/test/data 20 > envelope.csv
+      - uses: actions/upload-artifact@v4
+        with:
+          name: core-reports
+          path: |
+            coverage.xml
+            coverage*.html
+            envelope.csv
+            known_issues.txt
+
+  ros:
+    # Full ROS 2 build: nodes, gtests through colcon, launch_testing integration test.
+    runs-on: ubuntu-24.04
+    container: ros:jazzy
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install dependencies
+        run: |
+          apt-get update
+          rosdep update
+          rosdep install --from-paths src --ignore-src -y
+      - name: Build
+        shell: bash
+        run: |
+          source /opt/ros/jazzy/setup.bash
+          colcon build --cmake-args -DCMAKE_BUILD_TYPE=Debug -DOBSTACLE_GUARD_COVERAGE=ON
+      - name: Test
+        shell: bash
+        run: |
+          source /opt/ros/jazzy/setup.bash
+          colcon test --event-handlers console_direct+ --return-code-on-test-failure
+          colcon test-result --verbose
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: ros-test-results
+          path: build/*/test_results
+
+  tools:
+    # Python tooling and process gates: scenario validity, human review
+    # sign-off for accepted scenarios, requirement -> test traceability.
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: pip install pyyaml pytest
+      - name: Tool tests
+        run: python -m pytest tests -q
+      - name: Quality gates
+        run: python tools/check_quality_gates.py
