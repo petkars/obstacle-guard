@@ -11,10 +11,10 @@ finding the conditions where it stops being safe, and telling apart failures
 that are **safe** (it stops and reports a fault) from failures that are
 **silent** (it keeps saying the path is clear).
 
-> Status (Dec 12): the core library, its tests, the envelope sweep and the
-> Python tooling are built and run. The ROS 2 nodes, the launch test and the
-> Gazebo scenarios are written but **not yet built or run**. Numbers below come
-> from synthetic offline scenes, not from a real sensor.
+> Status (Dec 13): the core library, its tests, the envelope sweep, the Python
+> tooling, the ROS 2 nodes and the launch tests build and pass in CI. The
+> Gazebo scenarios are written but **not yet run**. Numbers below come from
+> synthetic offline scenes, not from a real sensor.
 
 ## What it found so far
 
@@ -73,9 +73,12 @@ cmake --build build -j && ctest --test-dir build --output-on-failure
 python3 tools/plot_envelope.py envelope.csv envelope.png
 ```
 
-ROS 2 Jazzy (Ubuntu 24.04, or the Docker image on 22.04):
+ROS 2 Jazzy (Ubuntu 24.04, or the Docker image on 22.04; in VS Code,
+"Dev Containers: Reopen in Container" builds the same image):
 
 ```bash
+docker build -t obstacle-guard:jazzy -f docker/Dockerfile .
+docker run --rm -it --gpus all -v $PWD:/ws obstacle-guard:jazzy
 rosdep install --from-paths src --ignore-src -y
 colcon build && colcon test && colcon test-result --verbose
 ros2 launch obstacle_guard obstacle_guard.launch.py
@@ -112,13 +115,23 @@ Scenario files are simulator-agnostic, and `runner.py` has an
 `IsaacSimBackend` stub with the plan. Isaac Sim needs an RTX GPU with at least
 16 GB of memory, so that backend is for a rented cloud GPU, not a 6 GB laptop.
 
-## Not done yet
+## Status
 
-* First build and run of the ROS nodes, launch test and Gazebo scenarios.
-* Review of SIM-01..SIM-11 (drafted with AI help, all still pending).
+Runs in GitHub Actions CI on every push:
+
+* Core library: 56 GoogleTest tests, 98.9% line coverage (gate: 90%).
+* 4 known issues reproduce as disabled tests (ISSUE-1 to ISSUE-4).
+* ROS 2 Jazzy: colcon build and colcon test (67 tests), including launch tests
+  IT-01..IT-04 on the real node process.
+* Python tooling tests and quality gates (scenario sign-off, traceability).
+
+Not done yet:
+
+* Gazebo scenarios SIM-01..SIM-11: drafted with AI help, pending review, not run.
 * Fixes for ISSUE-1 and ISSUE-6, with a before/after envelope.
-* UT-16 ramp test, fault latching decision, Isaac Sim backend.
-* Put your own email in both package.xml files.
+* UT-16 ramp test (ISSUE-7), fault latching decision.
+* Isaac Sim backend (needs a cloud RTX GPU).
+* AI scenario generator run against the live API.
 
 Hazard ratings and requirements are a learning exercise in ISO 26262 style,
 not a safety case.

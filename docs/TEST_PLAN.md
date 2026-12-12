@@ -109,7 +109,8 @@ exists.
 
 ## 8. Open items
 
-* Run IT-01..IT-04 and SIM-01..SIM-11 for the first time and fill in results.
+* Run SIM-01..SIM-11 for the first time and fill in results (IT-01..IT-04 pass
+  in CI since Dec 13).
 * UT-16: ramp / tilted ground (single-plane RANSAC is expected to fail).
 * Decide whether a fault latches until reset or clears by itself.
 * Fix at least ISSUE-1 and ISSUE-6, then rerun the envelope and compare.

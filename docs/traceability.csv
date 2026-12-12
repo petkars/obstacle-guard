@@ -3,7 +3,7 @@ REQ-01,UT08_ObstacleInField,UT,pass
 REQ-01,UT11_FieldBoundaryInclusive,UT,pass
 REQ-01,UT13_TwoClusters,UT,pass
 REQ-01,REG_B_AgreesWithGroundTruth,REG,pass
-REQ-01,test_it02_stop_for_obstacle_in_field,IT,not run yet
+REQ-01,test_it02_stop_for_obstacle_in_field,IT,pass
 REQ-01,SIM-01,SIM,not run yet
 REQ-01,SIM-04,SIM,not run yet
 REQ-02,REG_B_AgreesWithGroundTruth,REG,pass
@@ -14,12 +14,13 @@ REQ-05,UT20_NeverReceived,UT,pass
 REQ-05,UT21_TimeoutBoundary,UT,pass
 REQ-05,UT22_ClockBackwards,UT,pass
 REQ-05,UT24_DecisionTable,UT,pass
-REQ-05,test_it01_fail_safe_before_first_cloud,IT,not run yet
-REQ-05,test_it04_stale_input_stops,IT,not run yet
+REQ-05,test_it01_fail_safe_before_first_cloud,IT,pass
+REQ-05,test_it04_stale_input_stops,IT,pass
 REQ-05,SIM-06,SIM,not run yet
 REQ-06,UT09_ObstacleOutsideFieldLaterally,UT,pass
 REQ-06,UT10_ObstacleBeyondField,UT,pass
 REQ-06,UT25_EmptyFrameNotDegraded,UT,pass
+REQ-06,test_it03_go_when_clear,IT,pass
 REQ-06,NoFalseStopAtLowNoise,ENV,pass
 REQ-06,SIM-02,SIM,not run yet
 REQ-06,SIM-03,SIM,not run yet
