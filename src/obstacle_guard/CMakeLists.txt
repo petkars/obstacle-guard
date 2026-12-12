@@ -94,6 +94,8 @@ if(BUILD_TESTING)
   target_compile_definitions(core_tests PRIVATE TEST_DATA_DIR="${TEST_DATA_DIR}")
 
   # Integration: real node process, synthetic clouds, asserts on /stop.
+  # IT-01 gets its own file so it always starts from a node with no input.
+  add_launch_test(test/test_node_startup.py TIMEOUT 60)
   add_launch_test(test/test_node_integration.py TIMEOUT 120)
 endif()
 

@@ -72,32 +72,31 @@ class TestObstacleGuardNode(unittest.TestCase):
                 next_pub = time.monotonic() + 1.0 / rate_hz
             rclpy.spin_once(self.node, timeout_sec=0.02)
 
-    def test_it01_fail_safe_before_first_cloud(self):
-        """IT-01 / REQ-05: no input yet => STOP."""
-        # NOTE: relies on running before any cloud is sent in this process.
-        # TODO(shubham): make it order-independent (fresh launch per test).
-        self._spin_publish(None, 1.0)
-        self.assertTrue(self.stop, 'no /stop messages received')
-        self.assertTrue(all(self.stop[-5:]))
+    def _last(self, msgs, topic):
+        self.assertTrue(msgs, f'no {topic} messages received')
+        return msgs[-1]
+
+    # IT-01 (fail-safe before the first cloud) lives in test_node_startup.py,
+    # because it needs a node that has never received input.
 
     def test_it02_stop_for_obstacle_in_field(self):
         """IT-02 / REQ-01: obstacle at 2 m in path => STOP with state OBSTACLE."""
         self._spin_publish(ground() + box(2.0, -0.2), 2.0)
-        self.assertTrue(self.stop[-1])
-        self.assertEqual(self.state[-1], 'OBSTACLE')
+        self.assertTrue(self._last(self.stop, '/stop'))
+        self.assertEqual(self._last(self.state, '/state'), 'OBSTACLE')
 
     def test_it03_go_when_clear(self):
         """IT-03 / REQ-06: clear path with fresh input => GO."""
         self._spin_publish(ground(), 2.0)
-        self.assertFalse(self.stop[-1])
-        self.assertEqual(self.state[-1], 'OK')
+        self.assertFalse(self._last(self.stop, '/stop'))
+        self.assertEqual(self._last(self.state, '/state'), 'OK')
 
     def test_it04_stale_input_stops(self):
         """IT-04 / REQ-05: input stops arriving => STOP within timeout + margin."""
         self._spin_publish(ground(), 1.5)
-        self.assertFalse(self.stop[-1])
+        self.assertFalse(self._last(self.stop, '/stop'))
         self.stop.clear()
         self.state.clear()
         self._spin_publish(None, 0.8)  # 300 ms timeout + 50 ms timer + margin
-        self.assertTrue(self.stop[-1])
-        self.assertEqual(self.state[-1], 'FAULT_STALE')
+        self.assertTrue(self._last(self.stop, '/stop'))
+        self.assertEqual(self._last(self.state, '/state'), 'FAULT_STALE')
