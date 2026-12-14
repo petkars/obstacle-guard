@@ -35,7 +35,7 @@ requirements:
      text: "Reported nearest distance shall be within 0.15 m of ground truth for obstacles up to 10 m."}
   - {id: REQ-03, goal: SG1, verify: [SIM],
      text: "Processing time per frame shall be at most 50 ms (measured on target hardware; laptop numbers are indicative)."}
-  - {id: REQ-04, goal: SG2, verify: [SIM],
+  - {id: REQ-04, goal: SG2, verify: [UT, IT, SIM],
      text: "Decisions shall be based on data whose sensor timestamp is at most 300 ms old."}
   - {id: REQ-05, goal: SG2, verify: [UT, IT, SIM],
      text: "STOP shall be output before the first frame, and within 300 ms (steady clock) of input stopping or becoming invalid."}
@@ -44,7 +44,7 @@ requirements:
   - {id: REQ-07, goal: SG3, verify: [ENV, SIM],
      text: "Within the specified envelope (noise <= 2 cm, dropout <= 50 %, invalid points <= 50 %) there shall be no missed obstacle and no false stop; beyond it the guard shall STOP with a FAULT state rather than guess."}
   - {id: REQ-08, goal: SG3, verify: [ENV, SIM],
-     text: "Loss of part of the field of view (blockage) or of measuring range (fog, dirt) that covers the protective field shall be detected and lead to FAULT_DEGRADED."}
+     text: "Loss of part of the field of view (blockage) or of measuring range (fog, dirt) that covers the protective field shall be detected and lead to STOP with a FAULT state (FAULT_BLOCKED)."}
   - {id: REQ-09, goal: SG1, verify: [SIM],
      text: "Obstacles at least 0.3 m tall shall be detected anywhere in the protective field, including close to the sensor."}
   - {id: REQ-10, goal: SG1, verify: [UT, REG],

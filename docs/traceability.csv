@@ -4,40 +4,57 @@ REQ-01,UT11_FieldBoundaryInclusive,UT,pass
 REQ-01,UT13_TwoClusters,UT,pass
 REQ-01,REG_B_AgreesWithGroundTruth,REG,pass
 REQ-01,test_it02_stop_for_obstacle_in_field,IT,pass
-REQ-01,SIM-01,SIM,not run yet
-REQ-01,SIM-04,SIM,not run yet
+REQ-01,SIM-01,SIM,pass
+REQ-01,SIM-04,SIM,pass
 REQ-02,REG_B_AgreesWithGroundTruth,REG,pass
-REQ-02,SIM-01,SIM,not run yet
-REQ-03,SIM-01,SIM,not run yet
-REQ-04,SIM-11,SIM,expected fail (ISSUE-6)
+REQ-02,SIM-01,SIM,pass
+REQ-03,SIM-01,SIM,pass
+REQ-04,UT26_DataFreshBoundaries,UT,pass
+REQ-04,UT34_RejectedFramesAreStale,UT,pass
+REQ-04,test_it05_old_data_stops,IT,pass
+REQ-04,SIM-11,SIM,pass (ISSUE-6 fixed)
 REQ-05,UT20_NeverReceived,UT,pass
 REQ-05,UT21_TimeoutBoundary,UT,pass
 REQ-05,UT22_ClockBackwards,UT,pass
 REQ-05,UT24_DecisionTable,UT,pass
 REQ-05,test_it01_fail_safe_before_first_cloud,IT,pass
 REQ-05,test_it04_stale_input_stops,IT,pass
-REQ-05,SIM-06,SIM,not run yet
+REQ-05,SIM-06,SIM,pass
+REQ-05,SIM-11,SIM,pass
 REQ-06,UT09_ObstacleOutsideFieldLaterally,UT,pass
 REQ-06,UT10_ObstacleBeyondField,UT,pass
+REQ-06,UT16_UniformSlopeIsGround,UT,pass
 REQ-06,UT25_EmptyFrameNotDegraded,UT,pass
+REQ-06,UT27_ClearFieldFullyCovered,UT,pass
 REQ-06,test_it03_go_when_clear,IT,pass
 REQ-06,NoFalseStopAtLowNoise,ENV,pass
-REQ-06,SIM-02,SIM,not run yet
-REQ-06,SIM-03,SIM,not run yet
-REQ-06,SIM-05,SIM,not run yet
+REQ-06,NoCoverageFaultWithRangeBeyondField,ENV,pass
+REQ-06,DISABLED_KnownIssue_RampAheadFalseStop,UT,known issue (ISSUE-7)
+REQ-06,SIM-02,SIM,pass
+REQ-06,SIM-03,SIM,pass
+REQ-06,SIM-05,SIM,pass
+REQ-07,UT02_InvalidPointsCountedAndDropped,UT,pass
 REQ-07,NoMissUnderNoiseUpTo20cm,ENV,pass
 REQ-07,NoMissUnderDropoutUpTo95Percent,ENV,pass
 REQ-07,NoMissUnderNanUpTo80Percent,ENV,pass
 REQ-07,NoFalseStopUnderHeavyDropout,ENV,pass
 REQ-07,DISABLED_KnownIssue_NoiseFalseStop,ENV,known issue (ISSUE-2)
 REQ-07,DISABLED_KnownIssue_ClutterFalseStop,ENV,known issue (ISSUE-3)
-REQ-07,SIM-07,SIM,not run yet
-REQ-07,SIM-10,SIM,expected fail (ISSUE-3)
-REQ-08,DISABLED_KnownIssue_BlindSectorSilentMiss,ENV,known issue (ISSUE-1)
-REQ-08,DISABLED_KnownIssue_FogShrinksRangeSilently,ENV,known issue (ISSUE-4)
-REQ-08,SIM-08,SIM,expected fail (ISSUE-1)
-REQ-09,SIM-09,SIM,expected fail (ISSUE-5)
+REQ-07,SIM-07,SIM,pass
+REQ-07,SIM-10,SIM,known issue (ISSUE-3 confirmed in Gazebo)
+REQ-08,UT28_BlindWedgeIsBlocked,UT,pass
+REQ-08,UT29_ShortRangeIsBlocked,UT,pass
+REQ-08,UT30_ObstacleShadowIsNotBlockage,UT,pass
+REQ-08,UT31_FieldExitDistance,UT,pass
+REQ-08,UT32_NoReturnsAtAllIsBlocked,UT,pass
+REQ-08,UT33_CoverageDisabledAndRearPointsIgnored,UT,pass
+REQ-08,NoMissWithNarrowBlindSector,ENV,pass
+REQ-08,FixedIssue1_BlindSectorStopsWithFault,ENV,pass (ISSUE-1 fixed)
+REQ-08,FixedIssue4_RangeLossStopsWithFault,ENV,pass (ISSUE-4 fixed)
+REQ-08,SIM-08,SIM,pass (ISSUE-1 fixed)
+REQ-08,SIM-12,SIM,pass (ISSUE-4 fixed)
 REQ-09,UT12_SmallClusterIgnored,UT,pass
+REQ-09,SIM-09,SIM,known issue (ISSUE-5 confirmed in Gazebo)
 REQ-10,UT14_Deterministic,UT,pass
 REQ-10,DG08_SeededAndReproducible,UT,pass
 REQ-10,REG_A_MatchesGoldenFile,REG,pass
