@@ -13,6 +13,7 @@ import launch_ros.actions
 import launch_testing.actions
 import pytest
 import rclpy
+from rclpy.duration import Duration
 from rclpy.qos import qos_profile_sensor_data
 from sensor_msgs.msg import PointCloud2
 from sensor_msgs_py import point_cloud2
@@ -62,12 +63,13 @@ class TestObstacleGuardNode(unittest.TestCase):
     def tearDown(self):
         self.node.destroy_node()
 
-    def _spin_publish(self, points, seconds, rate_hz=10.0):
+    def _spin_publish(self, points, seconds, rate_hz=10.0, stamp_age_s=0.0):
         end = time.monotonic() + seconds
         next_pub = 0.0
         while time.monotonic() < end:
             if points is not None and time.monotonic() >= next_pub:
-                hdr = Header(frame_id='lidar_link', stamp=self.node.get_clock().now().to_msg())
+                stamp = self.node.get_clock().now() - Duration(seconds=stamp_age_s)
+                hdr = Header(frame_id='lidar_link', stamp=stamp.to_msg())
                 self.pub.publish(point_cloud2.create_cloud_xyz32(hdr, points))
                 next_pub = time.monotonic() + 1.0 / rate_hz
             rclpy.spin_once(self.node, timeout_sec=0.02)
@@ -98,5 +100,15 @@ class TestObstacleGuardNode(unittest.TestCase):
         self.stop.clear()
         self.state.clear()
         self._spin_publish(None, 0.8)  # 300 ms timeout + 50 ms timer + margin
+        self.assertTrue(self._last(self.stop, '/stop'))
+        self.assertEqual(self._last(self.state, '/state'), 'FAULT_STALE')
+
+    def test_it05_old_data_stops(self):
+        """IT-05 / REQ-04 (ISSUE-6): frames arrive on time but each is 400 ms old => STOP."""
+        self._spin_publish(ground(), 1.5)
+        self.assertFalse(self._last(self.stop, '/stop'))
+        self.stop.clear()
+        self.state.clear()
+        self._spin_publish(ground(), 1.5, stamp_age_s=0.4)
         self.assertTrue(self._last(self.stop, '/stop'))
         self.assertEqual(self._last(self.state, '/state'), 'FAULT_STALE')

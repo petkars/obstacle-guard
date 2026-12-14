@@ -1,7 +1,9 @@
 input_points 9226
 valid_points 9226
 invalid_points 0
+no_return_points 0
 ground_points 7468
+blocked_sectors 0
 clusters 1
 cluster 0 2.2512 1.7528 -0.3845 1.9776 1.4822 -0.8805 2.5288 2.0244 0.0271 366
 nearest 2.4877

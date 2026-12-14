@@ -49,6 +49,16 @@ struct DetectorConfig {
   // Protective field: rectangle in front of the robot, sensor frame.
   float protective_field_length{3.0F};
   float protective_field_half_width{0.8F};
+
+  // Coverage check (ISSUE-1, ISSUE-4): the front half-plane (azimuth -90..+90
+  // deg) is split into bins of this width. In every bin the sensor must return
+  // at least coverage_min_returns points, and the farthest one must lie beyond
+  // the protective field along that bin's direction; otherwise the guard cannot
+  // see its whole field and the bin counts as blocked. A bin that contains an
+  // obstacle point inside the field is exempt (that obstacle already stops the
+  // robot and legitimately hides what is behind it). <= 0 disables the check.
+  float coverage_bin_deg{5.0F};
+  std::size_t coverage_min_returns{1};
 };
 
 struct DetectionResult {
@@ -57,8 +67,10 @@ struct DetectionResult {
   bool obstacle_in_field{false};
   std::size_t input_points{0};
   std::size_t valid_points{0};   // finite points inside the ROI
-  std::size_t invalid_points{0}; // NaN / Inf points
+  std::size_t invalid_points{0};    // NaN: failed measurement
+  std::size_t no_return_points{0};  // +/-Inf: beam hit nothing within range
   std::size_t ground_points{0};
+  std::size_t blocked_sectors{0};   // coverage bins that cannot see the field
 };
 
 }  // namespace obstacle_guard

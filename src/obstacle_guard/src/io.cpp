@@ -52,7 +52,9 @@ void writeResult(std::ostream& out, const DetectionResult& r) {
   out << "input_points " << r.input_points << "\n";
   out << "valid_points " << r.valid_points << "\n";
   out << "invalid_points " << r.invalid_points << "\n";
+  out << "no_return_points " << r.no_return_points << "\n";
   out << "ground_points " << r.ground_points << "\n";
+  out << "blocked_sectors " << r.blocked_sectors << "\n";
   out << "clusters " << r.clusters.size() << "\n";
   for (std::size_t i = 0; i < r.clusters.size(); ++i) {
     const auto& c = r.clusters[i];

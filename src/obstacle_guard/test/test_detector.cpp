@@ -53,14 +53,19 @@ TEST(Detector, UT01_EmptyCloud) {
   EXPECT_TRUE(std::isinf(r.nearest_distance));
 }
 
-// UT-02: NaN/Inf points are counted as invalid and never reach clustering.
+// UT-02: NaN points are invalid (failed measurement); Inf points are "no
+// return" (beam hit nothing in range). Both are dropped before clustering, but
+// only NaN counts towards the FAULT_DEGRADED rule. Changed for ISSUE-8: Gazebo
+// (and many drivers) mark sky-pointing beams as -inf, which used to look like
+// a 56 % broken sensor.
 TEST(Detector, UT02_InvalidPointsCountedAndDropped) {
   const float nan = std::numeric_limits<float>::quiet_NaN();
   const float inf = std::numeric_limits<float>::infinity();
   const Detector det{DetectorConfig{}};
-  const auto r = det.process({{nan, 0, 0}, {0, inf, 0}, {1.F, 0.F, 0.F}});
-  EXPECT_EQ(r.input_points, 3U);
-  EXPECT_EQ(r.invalid_points, 2U);
+  const auto r = det.process({{nan, 0, 0}, {0, inf, 0}, {-inf, -inf, -inf}, {1.F, 0.F, 0.F}});
+  EXPECT_EQ(r.input_points, 4U);
+  EXPECT_EQ(r.invalid_points, 1U);
+  EXPECT_EQ(r.no_return_points, 2U);
   EXPECT_EQ(r.valid_points, 1U);
 }
 
@@ -195,5 +200,104 @@ TEST(Detector, UT15_TooFewPointsForRansac) {
   EXPECT_EQ(ground, 0U);
 }
 
-// TODO(shubham) UT-16: ramp / slope scenario (ground tilted 10 deg). Write the
-// test first, watch it pass or fail, and log the result in the test plan.
+// Ground tilted by `deg` about the y axis (rising ahead), starting at x0.
+std::vector<Point3> rampAhead(float x0, float deg, float x_max = 6.F, float y_half = 3.F) {
+  std::vector<Point3> pts;
+  const float slope = std::tan(deg * static_cast<float>(M_PI) / 180.F);
+  for (float x = 0.F; x <= x_max; x += 0.1F) {
+    const float z = -1.F + (x > x0 ? (x - x0) * slope : 0.F);
+    for (float y = -y_half; y <= y_half; y += 0.1F) pts.push_back({x, y, z});
+  }
+  return pts;
+}
+
+// UT-16: the robot standing on a uniform 10 deg slope. One plane still fits
+// (tilt limit is 15 deg), so the clear path must not stop the robot.
+TEST(Detector, UT16_UniformSlopeIsGround) {
+  const Detector det{DetectorConfig{}};
+  const auto r = det.process(rampAhead(0.F, 10.F));
+  EXPECT_FALSE(r.obstacle_in_field);
+}
+
+// ISSUE-7 (availability): flat ground, then a 10 deg ramp starting 2 m ahead.
+// A single global RANSAC plane fits the flat part; ramp points inside the
+// field rise above the 8 cm band and look like an obstacle. Expected after a
+// fix (local ground model): no obstacle on a clear ramp.
+TEST(Detector, DISABLED_KnownIssue_RampAheadFalseStop) {
+  const Detector det{DetectorConfig{}};
+  const auto r = det.process(rampAhead(2.F, 10.F));
+  EXPECT_FALSE(r.obstacle_in_field);
+}
+
+// ---- Coverage check (ISSUE-1 / ISSUE-4 fix) --------------------------------
+
+// UT-27: a clear, fully visible field has no blocked sectors.
+TEST(Detector, UT27_ClearFieldFullyCovered) {
+  const Detector det{DetectorConfig{}};
+  EXPECT_EQ(det.process(flatGround()).blocked_sectors, 0U);
+}
+
+// UT-28: removing every return in a +-10 deg wedge blocks the bins it covers.
+TEST(Detector, UT28_BlindWedgeIsBlocked) {
+  std::vector<Point3> pts;
+  for (const auto& p : flatGround()) {
+    if (std::abs(std::atan2(p.y, p.x)) > 10.F * static_cast<float>(M_PI) / 180.F) pts.push_back(p);
+  }
+  const Detector det{DetectorConfig{}};
+  EXPECT_EQ(det.process(pts).blocked_sectors, 4U);  // 4 bins of 5 deg in -10..+10
+}
+
+// UT-29: range shorter than the field (fog) blocks the forward bins.
+TEST(Detector, UT29_ShortRangeIsBlocked) {
+  std::vector<Point3> pts;
+  for (const auto& p : flatGround()) {
+    if (std::hypot(p.x, p.y) < 2.F) pts.push_back(p);
+  }
+  const Detector det{DetectorConfig{}};
+  EXPECT_GT(det.process(pts).blocked_sectors, 0U);
+}
+
+// UT-30: an obstacle in the field hides what is behind it; its bins are exempt,
+// so the state stays OBSTACLE rather than a coverage fault.
+TEST(Detector, UT30_ObstacleShadowIsNotBlockage) {
+  std::vector<Point3> pts;
+  for (const auto& p : flatGround()) {
+    if (!(p.x > 2.F && std::abs(p.y) < 0.4F)) pts.push_back(p);  // shadow behind the pole
+  }
+  const Detector det{DetectorConfig{}};
+  const auto r = det.process(concat(pts, pole(2.F, -0.1F)));
+  EXPECT_TRUE(r.obstacle_in_field);
+  EXPECT_EQ(r.blocked_sectors, 0U);
+}
+
+// UT-31: where a ray leaves the field: straight ahead at the field length, at
+// 90 deg at the half width, in between at whichever side it crosses first.
+TEST(Detector, UT31_FieldExitDistance) {
+  const Detector det{DetectorConfig{}};
+  EXPECT_NEAR(det.fieldExitDistance(0.F), 3.0F, 1e-4F);
+  EXPECT_NEAR(det.fieldExitDistance(90.F), 0.8F, 1e-4F);
+  EXPECT_NEAR(det.fieldExitDistance(-45.F), 0.8F / std::sin(static_cast<float>(M_PI) / 4.F), 1e-4F);
+  EXPECT_NEAR(det.fieldExitDistance(10.F), 3.0F / std::cos(10.F * static_cast<float>(M_PI) / 180.F),
+              1e-4F);
+}
+
+// UT-32: a sensor that returns nothing at all (every beam Inf, e.g. fully
+// covered) is blocked everywhere, not "clear".
+TEST(Detector, UT32_NoReturnsAtAllIsBlocked) {
+  const float inf = std::numeric_limits<float>::infinity();
+  const Detector det{DetectorConfig{}};
+  const auto r = det.process(std::vector<Point3>(500, Point3{inf, inf, inf}));
+  EXPECT_EQ(r.invalid_points, 0U);
+  EXPECT_EQ(r.blocked_sectors, 36U);
+  EXPECT_FALSE(r.obstacle_in_field);
+}
+
+// UT-33: the check can be switched off (coverage_bin_deg <= 0), and points
+// behind the sensor are ignored by it.
+TEST(Detector, UT33_CoverageDisabledAndRearPointsIgnored) {
+  DetectorConfig cfg;
+  cfg.coverage_bin_deg = 0.F;
+  EXPECT_EQ(Detector{cfg}.process({}).blocked_sectors, 0U);
+  const Detector det{DetectorConfig{}};
+  EXPECT_EQ(det.blockedSectors({{-1.F, 0.F, -1.F}}, {}), 36U);
+}

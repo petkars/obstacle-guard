@@ -47,6 +47,18 @@ int stops(const std::string& name, DegradationConfig dc) {
   return n;
 }
 
+// Count how many seeds end in this exact state (safe vs silent).
+int inState(const std::string& name, DegradationConfig dc, GuardState state) {
+  const Detector det{DetectorConfig{}};
+  int n = 0;
+  for (int s = 0; s < kSeeds; ++s) {
+    dc.seed = 1000U + static_cast<std::uint32_t>(s);
+    const auto r = det.process(degrade(scene(name), dc));
+    if (decide(SafetyConfig{}, InputWatchdog::State::kOk, &r).state == state) ++n;
+  }
+  return n;
+}
+
 }  // namespace
 
 // ---- Safety side: an obstacle in the field must always give STOP. --------
@@ -102,16 +114,18 @@ TEST(Envelope, NoFalseStopUnderHeavyDropout) {
 
 // ---- Known issues from the first sweep (executable bug reports). ----------
 
-// ISSUE-1 (safety, silent): a blind sector covering the obstacle (window
-// blocked, mud, dead beams) gives GO with state OK. The guard cannot tell
-// "nothing there" from "cannot see". Expected after fix: STOP or a
-// FAULT_BLOCKED state, e.g. by checking that ground returns exist in every
-// azimuth sector where geometry says they must.
-TEST(Envelope, DISABLED_KnownIssue_BlindSectorSilentMiss) {
+// ISSUE-1 (safety, was silent; FIXED by the coverage check): a blind sector
+// covering the obstacle (window blocked, mud, dead beams) used to give GO with
+// state OK in 20 of 20 runs. The guard now notices that it cannot see part of
+// its field and stops with FAULT_BLOCKED: still a miss of the obstacle itself,
+// but a safe one.
+TEST(Envelope, FixedIssue1_BlindSectorStopsWithFault) {
   DegradationConfig dc;
   dc.blind_sector_start_deg = -10.F;
   dc.blind_sector_end_deg = 10.F;
   EXPECT_EQ(stops("near_box", dc), kSeeds);
+  EXPECT_EQ(inState("near_box", dc, GuardState::kFaultBlocked), kSeeds);
+  EXPECT_EQ(inState("empty_ground", dc, GuardState::kFaultBlocked), kSeeds);
 }
 
 // ISSUE-2 (availability): extra noise of 5 cm per axis on top of the scene's
@@ -134,11 +148,20 @@ TEST(Envelope, DISABLED_KnownIssue_ClutterFalseStop) {
   EXPECT_EQ(stops("empty_ground", dc), 0);
 }
 
-// ISSUE-4 (safety, silent): with effective range cut to 2 m (fog), the
-// guard still reports OK although it can no longer see its own 3 m field.
-// Expected after fix: FAULT when observed max ground range < field length.
-TEST(Envelope, DISABLED_KnownIssue_FogShrinksRangeSilently) {
+// ISSUE-4 (safety, was silent; FIXED by the coverage check): with effective
+// range cut to 2 m (fog) the guard used to report OK although it could not
+// see its own 3 m field. Now: FAULT_BLOCKED and STOP.
+TEST(Envelope, FixedIssue4_RangeLossStopsWithFault) {
   DegradationConfig dc;
   dc.max_range = 2.0F;
   EXPECT_EQ(stops("empty_ground", dc), kSeeds);
+  EXPECT_EQ(inState("empty_ground", dc, GuardState::kFaultBlocked), kSeeds);
+}
+
+// Availability guard for the fix: enough range to see the field must not
+// fault (max range 5 m keeps ground out to about 4.9 m, beyond the 3 m field).
+TEST(Envelope, NoCoverageFaultWithRangeBeyondField) {
+  DegradationConfig dc;
+  dc.max_range = 5.0F;
+  EXPECT_EQ(stops("empty_ground", dc), 0);
 }

@@ -4,6 +4,7 @@
 #include <array>
 #include <cmath>
 #include <cstdint>
+#include <limits>
 #include <map>
 #include <queue>
 #include <random>
@@ -25,6 +26,10 @@ bool isFinite(const Point3& p) {
   return std::isfinite(p.x) && std::isfinite(p.y) && std::isfinite(p.z);
 }
 
+bool hasNan(const Point3& p) { return std::isnan(p.x) || std::isnan(p.y) || std::isnan(p.z); }
+
+constexpr float kRadToDeg = 180.F / static_cast<float>(M_PI);
+
 float xyDistance(const Point3& p) { return std::hypot(p.x, p.y); }
 
 }  // namespace
@@ -32,13 +37,19 @@ float xyDistance(const Point3& p) { return std::hypot(p.x, p.y); }
 Detector::Detector(DetectorConfig config) : config_(config) {}
 
 std::vector<Point3> Detector::filterValid(const std::vector<Point3>& cloud,
-                                          std::size_t* invalid_count) const {
+                                          std::size_t* invalid_count,
+                                          std::size_t* no_return_count) const {
   std::vector<Point3> out;
   out.reserve(cloud.size());
   std::size_t invalid = 0;
+  std::size_t no_return = 0;
   for (const auto& p : cloud) {
-    if (!isFinite(p)) {
+    if (hasNan(p)) {
       ++invalid;
+      continue;
+    }
+    if (!isFinite(p)) {
+      ++no_return;
       continue;
     }
     if (p.x < config_.roi_min_x || p.x > config_.roi_max_x || p.y < config_.roi_min_y ||
@@ -49,6 +60,9 @@ std::vector<Point3> Detector::filterValid(const std::vector<Point3>& cloud,
   }
   if (invalid_count != nullptr) {
     *invalid_count = invalid;
+  }
+  if (no_return_count != nullptr) {
+    *no_return_count = no_return;
   }
   return out;
 }
@@ -203,13 +217,64 @@ bool Detector::inProtectiveField(const Point3& p) const {
          std::abs(p.y) <= config_.protective_field_half_width;
 }
 
+float Detector::fieldExitDistance(float azimuth_deg) const {
+  const double a = std::abs(azimuth_deg) * M_PI / 180.0;
+  const double length = config_.protective_field_length;
+  const double half_width = config_.protective_field_half_width;
+  const double c = std::cos(a);
+  const double s = std::sin(a);
+  double exit = std::numeric_limits<double>::infinity();
+  if (c > 1e-9) exit = std::min(exit, length / c);
+  if (s > 1e-9) exit = std::min(exit, half_width / s);
+  return static_cast<float>(exit);
+}
+
+std::size_t Detector::blockedSectors(const std::vector<Point3>& valid,
+                                     const std::vector<Point3>& in_field_obstacle_points) const {
+  if (config_.coverage_bin_deg <= 0.F) {
+    return 0;
+  }
+  const auto bins = static_cast<std::size_t>(std::ceil(180.F / config_.coverage_bin_deg));
+  // Bin index for azimuths in [-90, +90] degrees; -1 for points behind the sensor.
+  const auto binOf = [&](const Point3& p) -> long {
+    const float az = std::atan2(p.y, p.x) * kRadToDeg;
+    if (az < -90.F || az > 90.F) return -1;
+    const auto i = static_cast<long>((az + 90.F) / config_.coverage_bin_deg);
+    return std::min(i, static_cast<long>(bins) - 1);
+  };
+  std::vector<std::size_t> count(bins, 0);
+  std::vector<float> farthest(bins, 0.F);
+  std::vector<bool> exempt(bins, false);
+  for (const auto& p : valid) {
+    const long i = binOf(p);
+    if (i < 0) continue;
+    ++count[static_cast<std::size_t>(i)];
+    farthest[static_cast<std::size_t>(i)] =
+        std::max(farthest[static_cast<std::size_t>(i)], xyDistance(p));
+  }
+  for (const auto& p : in_field_obstacle_points) {
+    const long i = binOf(p);
+    if (i >= 0) exempt[static_cast<std::size_t>(i)] = true;
+  }
+  std::size_t blocked = 0;
+  for (std::size_t i = 0; i < bins; ++i) {
+    if (exempt[i]) continue;
+    const float centre = -90.F + (static_cast<float>(i) + 0.5F) * config_.coverage_bin_deg;
+    if (count[i] < config_.coverage_min_returns || farthest[i] < fieldExitDistance(centre)) {
+      ++blocked;
+    }
+  }
+  return blocked;
+}
+
 DetectionResult Detector::process(const std::vector<Point3>& cloud) const {
   DetectionResult result;
   result.input_points = cloud.size();
-  auto valid = filterValid(cloud, &result.invalid_points);
+  auto valid = filterValid(cloud, &result.invalid_points, &result.no_return_points);
   result.valid_points = valid.size();
   auto down = voxelDownsample(valid);
   auto obstacles = removeGround(down, &result.ground_points);
+  std::vector<Point3> in_field;
   for (const auto& members : cluster(obstacles)) {
     Cluster c;
     c.num_points = members.size();
@@ -225,6 +290,7 @@ DetectionResult Detector::process(const std::vector<Point3>& cloud) const {
       c.nearest_xy = std::min(c.nearest_xy, xyDistance(p));
       if (inProtectiveField(p)) {
         result.obstacle_in_field = true;
+        in_field.push_back(p);
       }
     }
     const auto n = static_cast<double>(members.size());
@@ -233,6 +299,7 @@ DetectionResult Detector::process(const std::vector<Point3>& cloud) const {
     result.nearest_distance = std::min(result.nearest_distance, c.nearest_xy);
     result.clusters.push_back(c);
   }
+  result.blocked_sectors = blockedSectors(valid, in_field);
   return result;
 }
 

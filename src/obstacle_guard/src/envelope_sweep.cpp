@@ -4,6 +4,8 @@
 // degrade() -> Detector -> decide() and count:
 //   missed      : scene truly has an obstacle in the field, guard says GO
 //   false_stop  : scene has no obstacle in the field, guard says STOP
+//   degraded_fault / blocked_fault : the guard itself reported FAULT_DEGRADED /
+//                 FAULT_BLOCKED (a stop with a reason: "I cannot trust / see")
 // Writes CSV to stdout. The "envelope" is the largest level per axis where
 // missed == 0 (safety) and false_stop stays under a budget (availability).
 //
@@ -79,11 +81,12 @@ int main(int argc, char** argv) {
     truth_in_field[s] = readTruth(dir + "/" + s + ".truth").at("in_field_true") == "1";
   }
 
-  std::cout << "axis,level,scene,obstacle_in_field_true,trials,missed,false_stop,degraded_fault\n";
+  std::cout << "axis,level,scene,obstacle_in_field_true,trials,missed,false_stop,degraded_fault,"
+               "blocked_fault\n";
   for (const auto& axis : axes) {
     for (const float level : axis.levels) {
       for (const auto& s : scenes) {
-        int missed = 0, false_stop = 0, degraded = 0;
+        int missed = 0, false_stop = 0, degraded = 0, blocked = 0;
         for (int t = 0; t < trials; ++t) {
           DegradationConfig dc;
           dc.seed = 1000U + static_cast<std::uint32_t>(t);
@@ -91,11 +94,13 @@ int main(int argc, char** argv) {
           const auto result = detector.process(degrade(clouds[s], dc));
           const auto decision = decide(safety, InputWatchdog::State::kOk, &result);
           if (decision.state == GuardState::kFaultDegraded) ++degraded;
+          if (decision.state == GuardState::kFaultBlocked) ++blocked;
           if (truth_in_field[s] && !decision.stop) ++missed;
           if (!truth_in_field[s] && decision.stop) ++false_stop;
         }
         std::cout << axis.name << "," << level << "," << s << "," << (truth_in_field[s] ? 1 : 0)
-                  << "," << trials << "," << missed << "," << false_stop << "," << degraded << "\n";
+                  << "," << trials << "," << missed << "," << false_stop << "," << degraded << ","
+                  << blocked << "\n";
       }
     }
   }

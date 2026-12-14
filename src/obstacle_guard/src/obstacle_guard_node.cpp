@@ -5,6 +5,7 @@
 // The stop topic is published on a timer, not only on new clouds, so a dead
 // sensor still produces a STOP (fail-safe) instead of silence.
 #include <chrono>
+#include <cstdint>
 #include <memory>
 #include <mutex>
 #include <optional>
@@ -39,6 +40,12 @@ class ObstacleGuardNode : public rclcpp::Node {
         declare_parameter<double>("protective_field_length", cfg.protective_field_length));
     cfg.protective_field_half_width = static_cast<float>(declare_parameter<double>(
         "protective_field_half_width", cfg.protective_field_half_width));
+    cfg.coverage_bin_deg =
+        static_cast<float>(declare_parameter<double>("coverage_bin_deg", cfg.coverage_bin_deg));
+    cfg.coverage_min_returns = static_cast<std::size_t>(declare_parameter<int>(
+        "coverage_min_returns", static_cast<int>(cfg.coverage_min_returns)));
+    // REQ-04: data older than this (header stamp vs node clock) is not used.
+    max_data_age_ns_ = declare_parameter<int>("max_data_age_ms", 300) * 1000000LL;
     detector_ = std::make_unique<Detector>(cfg);
     safety_cfg_.max_invalid_fraction = static_cast<float>(
         declare_parameter<double>("max_invalid_fraction", safety_cfg_.max_invalid_fraction));
@@ -60,6 +67,22 @@ class ObstacleGuardNode : public rclcpp::Node {
  private:
   void onCloud(const sensor_msgs::msg::PointCloud2& msg) {
     const auto t0 = std::chrono::steady_clock::now();
+    // ISSUE-6: arrival time alone is not enough; check how old the data is.
+    // The stamp is read with the node clock's type, so in simulation
+    // (use_sim_time) both sides are sim time. Old or future data is dropped
+    // without refreshing the watchdog, so the guard reports FAULT_STALE.
+    const rclcpp::Time stamp(msg.header.stamp, get_clock()->get_clock_type());
+    const std::int64_t now_ns = get_clock()->now().nanoseconds();
+    if (!dataFresh(stamp.nanoseconds(), now_ns, max_data_age_ns_, kMaxFutureNs)) {
+      RCLCPP_WARN_THROTTLE(get_logger(), *get_clock(), 2000,
+                           "dropping cloud: data age %.0f ms outside [-%.0f, %.0f] ms",
+                           static_cast<double>(now_ns - stamp.nanoseconds()) / 1e6,
+                           static_cast<double>(kMaxFutureNs) / 1e6,
+                           static_cast<double>(max_data_age_ns_) / 1e6);
+      std::lock_guard<std::mutex> lock(mutex_);
+      watchdog_.reject();
+      return;
+    }
     std::vector<Point3> points;
     points.reserve(static_cast<std::size_t>(msg.width) * msg.height);
     try {
@@ -106,6 +129,9 @@ class ObstacleGuardNode : public rclcpp::Node {
     state_pub_->publish(state);
   }
 
+  static constexpr std::int64_t kMaxFutureNs = 50000000LL;  // 50 ms clock skew allowance
+
+  std::int64_t max_data_age_ns_{300000000LL};
   rclcpp::Clock steady_clock_;
   InputWatchdog watchdog_;
   SafetyConfig safety_cfg_;
