@@ -59,6 +59,18 @@ class TestObstacleGuardNode(unittest.TestCase):
         self.stop, self.state = [], []
         self.node.create_subscription(Bool, '/obstacle_guard/stop', lambda m: self.stop.append(m.data), 10)
         self.node.create_subscription(String, '/obstacle_guard/state', lambda m: self.state.append(m.data), 10)
+        self._wait_for_guard()
+
+    def _wait_for_guard(self, timeout_s=10.0):
+        # The guard publishes /stop every 50 ms whatever its input. Wait until
+        # this new test node receives it, so discovery time on a slow CI
+        # runner is not counted as part of the test, then start clean.
+        end = time.monotonic() + timeout_s
+        while not self.stop and time.monotonic() < end:
+            rclpy.spin_once(self.node, timeout_sec=0.05)
+        self.assertTrue(self.stop, 'guard did not publish /stop within 10 s')
+        self.stop.clear()
+        self.state.clear()
 
     def tearDown(self):
         self.node.destroy_node()
