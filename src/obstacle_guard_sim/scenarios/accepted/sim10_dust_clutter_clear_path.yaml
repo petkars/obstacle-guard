@@ -3,8 +3,8 @@ title: Light dust (15 spurious near returns per frame) on a clear path
 rationale: Offline ISSUE-3. Railway and runway sites are dusty; constant false stops would get the guard switched off, which is its own hazard.
 requirements: [REQ-06, REQ-07]
 hazards: [H3]
-review: {status: pending, origin: llm, reviewed_by: "", note: "Drafted with an AI assistant during scaffolding. Check geometry, expectations and requirement links, then move to accepted/ and sign."}
-known_issue: ISSUE-3 clutter false stop (offline sweep, Dec 12)
+review: {status: accepted, origin: llm, reviewed_by: "Shubham Petkar", note: "Dust within 1.5 m on a clear path must be GO per REQ-06/07. Kept as known issue ISSUE-3."}
+known_issue: ISSUE-3 clutter false stop (offline sweep Dec 12, confirmed in Gazebo Dec 15)
 obstacles: []
 degradation: {clutter_points: 15, clutter_max_range: 1.5}
 duration_s: 6

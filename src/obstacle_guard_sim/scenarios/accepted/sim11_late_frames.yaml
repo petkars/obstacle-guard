@@ -3,8 +3,7 @@ title: Frames keep arriving but each is 400 ms old
 rationale: The watchdog checks arrival, not age. A laggy driver or overloaded bridge delivers on time-looking but old data. REQ-04 says data older than 300 ms is stale.
 requirements: [REQ-04, REQ-05]
 hazards: [H4]
-review: {status: pending, origin: llm, reviewed_by: "", note: "Drafted with an AI assistant during scaffolding. Check geometry, expectations and requirement links, then move to accepted/ and sign."}
-known_issue: ISSUE-6 guard checks arrival time, not data age (code review, Dec 12)
+review: {status: accepted, origin: llm, reviewed_by: "Shubham Petkar", note: "400 ms of injected latency with original stamps. REQ-04 says data older than 300 ms is stale, so FAULT_STALE is the right expectation."}
 obstacles: []
 degradation: {latency_ms: 400}
 duration_s: 6

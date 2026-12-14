@@ -32,7 +32,7 @@ def test_every_scenario_file_is_valid_and_builds_a_world(path):
 
 
 def test_validator_catches_common_mistakes():
-    good = yaml.safe_load((SCEN / 'proposed' / 'sim01_box_in_field.yaml').read_text())
+    good = yaml.safe_load((SCEN / 'accepted' / 'sim01_box_in_field.yaml').read_text())
     assert sc_lib.validate(good) == []
     for mutate, needle in [
         (lambda s: s.pop('expect'), 'missing field: expect'),
@@ -86,10 +86,10 @@ def test_quality_gates_pass_on_repo():
 def test_quality_gate_blocks_unsigned_accepted_scenario(tmp_path, monkeypatch):
     fake = tmp_path / 'scenarios'
     shutil.copytree(SCEN, fake)
-    sc = yaml.safe_load((fake / 'proposed' / 'sim01_box_in_field.yaml').read_text())
-    sc['review']['status'] = 'accepted'          # accepted but nobody signed it
-    (fake / 'accepted' / 'sim01.yaml').write_text(yaml.safe_dump(sc))
-    (fake / 'proposed' / 'sim01_box_in_field.yaml').unlink()
+    path = fake / 'accepted' / 'sim01_box_in_field.yaml'
+    sc = yaml.safe_load(path.read_text())
+    sc['review']['reviewed_by'] = ''             # accepted but nobody signed it
+    path.write_text(yaml.safe_dump(sc))
     monkeypatch.setattr(gates, 'SCEN', fake)
     probs, _ = gates.scenario_problems()
     assert any('accepted without reviewed_by' in p for p in probs)

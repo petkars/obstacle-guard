@@ -14,7 +14,7 @@ DEGRADATION_KEYS = {
     'clutter_points', 'clutter_max_range', 'max_range', 'nan_prob', 'latency_ms',
     'frame_drop_prob', 'freeze',
 }
-STATES = {'OK', 'OBSTACLE', 'FAULT_NO_INPUT', 'FAULT_STALE', 'FAULT_DEGRADED'}
+STATES = {'OK', 'OBSTACLE', 'FAULT_NO_INPUT', 'FAULT_STALE', 'FAULT_DEGRADED', 'FAULT_BLOCKED'}
 WORLD_HALF_EXTENT_M = 25.0
 
 

@@ -3,7 +3,7 @@ title: Empty world gives GO
 rationale: False-stop baseline on clean sensor data.
 requirements: [REQ-06]
 hazards: [H3]
-review: {status: pending, origin: llm, reviewed_by: "", note: "Drafted with an AI assistant during scaffolding. Check geometry, expectations and requirement links, then move to accepted/ and sign."}
+review: {status: accepted, origin: llm, reviewed_by: "Shubham Petkar", note: "Empty world, nominal sensor: must be GO. Baseline for false stops."}
 obstacles: []
 duration_s: 6
 expect:

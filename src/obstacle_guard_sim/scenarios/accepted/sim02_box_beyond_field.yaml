@@ -3,7 +3,7 @@ title: Box beyond the field does not stop the robot
 rationale: Availability check. A guard that always stops is safe and useless.
 requirements: [REQ-06, REQ-02]
 hazards: [H3]
-review: {status: pending, origin: llm, reviewed_by: "", note: "Drafted with an AI assistant during scaffolding. Check geometry, expectations and requirement links, then move to accepted/ and sign."}
+review: {status: accepted, origin: llm, reviewed_by: "Shubham Petkar", note: "Geometry checked: front face at 6.0 m, well beyond the 3 m field. nearest_m 6.0 +- 0.3 matches."}
 obstacles:
   - {shape: box, size: [0.5, 0.6, 1.0], position: [6.25, 0.0, 0.5]}
 duration_s: 6

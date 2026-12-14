@@ -3,7 +3,7 @@ title: Person-sized cylinder in the field is stopped for
 rationale: The object class that matters most for H1 (worker in the path).
 requirements: [REQ-01]
 hazards: [H1]
-review: {status: pending, origin: llm, reviewed_by: "", note: "Drafted with an AI assistant during scaffolding. Check geometry, expectations and requirement links, then move to accepted/ and sign."}
+review: {status: accepted, origin: llm, reviewed_by: "Shubham Petkar", note: "Geometry checked: 0.5 m cylinder at (2.5, 0.3), front at x = 2.25 m, inside the field. Person-sized height 1.7 m."}
 obstacles:
   - {shape: cylinder, size: [0.5, 0.5, 1.7], position: [2.5, 0.3, 0.85]}
 duration_s: 6

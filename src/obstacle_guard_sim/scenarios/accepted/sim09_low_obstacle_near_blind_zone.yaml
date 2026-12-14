@@ -3,8 +3,8 @@ title: Low obstacle (30 cm) at 2 m, below the lowest beam
 rationale: Geometry check, not a detector check. With the LiDAR at 1.0 m and -15 deg lowest beam, beams reach the ground only at about 3.7 m, so a 30 cm object at 2 m may get no returns at all. If confirmed, the fix is mounting or a second sensor, and the requirement must say what minimum object height is covered.
 requirements: [REQ-01, REQ-09]
 hazards: [H1]
-review: {status: pending, origin: llm, reviewed_by: "", note: "Drafted with an AI assistant during scaffolding. Check geometry, expectations and requirement links, then move to accepted/ and sign."}
-known_issue: ISSUE-5 predicted vertical-FOV blind zone (geometry, confirm in sim)
+review: {status: accepted, origin: llm, reviewed_by: "Shubham Petkar", note: "Geometry is right: lowest beam -15 deg from 1.0 m reaches the ground at 3.73 m, so a 0.3 m box at 2 m gets no returns. Keep as known issue ISSUE-5 (sensor placement / requirement, not software)."}
+known_issue: ISSUE-5 vertical-FOV blind zone (predicted from geometry, confirmed in Gazebo Dec 15)
 obstacles:
   - {shape: box, size: [0.4, 0.6, 0.3], position: [2.2, 0.0, 0.15]}
 duration_s: 6

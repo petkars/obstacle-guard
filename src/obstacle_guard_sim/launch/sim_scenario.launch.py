@@ -24,11 +24,13 @@ def _setup(context):
     return [
         ExecuteProcess(cmd=['gz', 'sim', '-r', world], output='screen'),
         Node(package='ros_gz_bridge', executable='parameter_bridge',
-             arguments=['/lidar/points@sensor_msgs/msg/PointCloud2[gz.msgs.PointCloudPacked'],
+             arguments=['/lidar/points@sensor_msgs/msg/PointCloud2[gz.msgs.PointCloudPacked',
+                        '/clock@rosgraph_msgs/msg/Clock[gz.msgs.Clock'],
              remappings=[('/lidar/points', '/lidar/points_raw')]),
         Node(package='obstacle_guard', executable='degradation_injector_node',
              parameters=[sc.get('degradation') or {}]),
-        Node(package='obstacle_guard', executable='obstacle_guard_node', output='screen'),
+        Node(package='obstacle_guard', executable='obstacle_guard_node', output='screen',
+             parameters=[{'use_sim_time': True}]),
     ]
 
 

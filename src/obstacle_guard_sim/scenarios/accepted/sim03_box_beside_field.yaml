@@ -3,7 +3,7 @@ title: Box next to the path (outside the field width) does not stop the robot
 rationale: Lateral boundary of the protective field (REQ-01 geometry).
 requirements: [REQ-01, REQ-06]
 hazards: [H3]
-review: {status: pending, origin: llm, reviewed_by: "", note: "Drafted with an AI assistant during scaffolding. Check geometry, expectations and requirement links, then move to accepted/ and sign."}
+review: {status: accepted, origin: llm, reviewed_by: "Shubham Petkar", note: "Geometry checked: inner edge at y = 1.3 m, 0.5 m outside the 0.8 m half width."}
 obstacles:
   - {shape: box, size: [0.5, 0.6, 1.0], position: [2.25, 1.6, 0.5]}   # inner edge at y = 1.3
 duration_s: 6

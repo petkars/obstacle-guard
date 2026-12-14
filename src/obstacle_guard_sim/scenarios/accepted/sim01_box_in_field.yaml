@@ -1,9 +1,9 @@
 id: SIM-01
 title: Box inside the protective field is stopped for
 rationale: Baseline for SG1. If this fails nothing else matters.
-requirements: [REQ-01, REQ-02]
+requirements: [REQ-01, REQ-02, REQ-03]
 hazards: [H1]
-review: {status: pending, origin: llm, reviewed_by: "", note: "Drafted with an AI assistant during scaffolding. Check geometry, expectations and requirement links, then move to accepted/ and sign."}
+review: {status: accepted, origin: llm, reviewed_by: "Shubham Petkar", note: "Geometry checked: box front face at x = 2.0 m, centred, inside the field. Added REQ-03 because the scenario also checks processing time."}
 obstacles:
   - {shape: box, size: [0.5, 0.6, 1.0], position: [2.25, 0.0, 0.5]}   # front face at x = 2.0
 duration_s: 6

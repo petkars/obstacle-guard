@@ -1,0 +1,13 @@
+id: SIM-12
+title: Fog cuts the LiDAR range to 2.5 m on a clear path
+rationale: ISSUE-4 in simulation. The field is 3 m long; if the sensor cannot see that far it must not report OK. With the 16-beam rig the ground is first hit at about 3.7 m, so a 2.5 m range removes every ground return in front of the robot.
+requirements: [REQ-08]
+hazards: [H1]
+review: {status: accepted, origin: llm, reviewed_by: "Shubham Petkar", note: "Added during the ISSUE-4 fix. Expected FAULT_BLOCKED and STOP; GO here would be a silent failure."}
+obstacles: []
+degradation: {max_range: 2.5}
+duration_s: 6
+expect:
+  final_stop: true
+  final_state: FAULT_BLOCKED
+  settle_s: 2.0

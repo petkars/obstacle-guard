@@ -1,0 +1,14 @@
+id: SIM-08
+title: Blocked window (24 deg blind sector) over an obstacle in the path
+rationale: Offline sweep ISSUE-1 found the guard reporting OK here (silent miss). Required behaviour is STOP with a blockage fault; fixed by the coverage check.
+requirements: [REQ-08]
+hazards: [H1, H2]
+review: {status: accepted, origin: llm, reviewed_by: "Shubham Petkar", note: "Box spans about +-8.5 deg; a +-12 deg blind sector hides it completely. Required: STOP with a fault (REQ-08). Expect FAULT_BLOCKED now that the coverage check exists."}
+obstacles:
+  - {shape: box, size: [0.5, 0.6, 1.0], position: [2.25, 0.0, 0.5]}
+degradation: {blind_sector_start_deg: -12.0, blind_sector_end_deg: 12.0}
+duration_s: 6
+expect:
+  final_stop: true
+  final_state: FAULT_BLOCKED
+  settle_s: 2.0

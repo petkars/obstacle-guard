@@ -5,7 +5,8 @@ Pipeline per run (all separate processes, like on a robot):
 The runner applies timed events (parameter changes on the injector) and
 records /obstacle_guard/{stop,state,nearest_distance,processing_ms}.
 
-Backends: GazeboBackend works today. IsaacSimBackend is a documented stub:
+Backends: GazeboBackend works (verified Dec 14 on an RTX 4050 laptop, ROS 2
+Jazzy + Gazebo Harmonic in docker/Dockerfile). IsaacSimBackend is a documented stub:
 the scenario files, injector, guard and assertions are unchanged; only how
 the world is built and the LiDAR is published differs.
 """
@@ -20,6 +21,8 @@ from pathlib import Path
 import rclpy
 from rcl_interfaces.msg import Parameter, ParameterType, ParameterValue
 from rcl_interfaces.srv import SetParameters
+from rclpy.qos import qos_profile_sensor_data
+from sensor_msgs.msg import PointCloud2
 from std_msgs.msg import Bool, Float32, String
 
 from obstacle_guard_sim import scenario as sc_lib
@@ -58,9 +61,12 @@ class GazeboBackend:
         if self.headless_rendering:
             cmd.insert(3, '--headless-rendering')  # EGL, no X server needed
         self.procs.append(_spawn(cmd))
+        # /clock lets the guard run on sim time, so its data-age check (REQ-04)
+        # compares the cloud stamp (sim time) with the same clock.
         self.procs.append(_spawn([
             'ros2', 'run', 'ros_gz_bridge', 'parameter_bridge',
             '/lidar/points@sensor_msgs/msg/PointCloud2[gz.msgs.PointCloudPacked',
+            '/clock@rosgraph_msgs/msg/Clock[gz.msgs.Clock',
             '--ros-args', '-r', '/lidar/points:=/lidar/points_raw']))
 
     def stop(self):
@@ -68,6 +74,10 @@ class GazeboBackend:
             _kill(p)
         self.procs.clear()
         self.tmpdir.cleanup()
+
+
+class InfrastructureError(RuntimeError):
+    """The test rig failed (no sensor data), not the guard. Never report it as a guard result."""
 
 
 class IsaacSimBackend:
@@ -127,7 +137,8 @@ def run_scenario(scenario, backend, degradation_override=None):
     procs = [
         _spawn(['ros2', 'run', 'obstacle_guard', 'degradation_injector_node',
                 '--ros-args'] + (injector_args or ['-p', 'seed:=7'])),
-        _spawn(['ros2', 'run', 'obstacle_guard', 'obstacle_guard_node']),
+        _spawn(['ros2', 'run', 'obstacle_guard', 'obstacle_guard_node',
+                '--ros-args', '-p', 'use_sim_time:=true']),
     ]
     node = rclpy.create_node(f'scenario_runner_{scenario["id"].replace("-", "_").lower()}')
     result = RunResult(scenario_id=scenario['id'])
@@ -141,14 +152,28 @@ def run_scenario(scenario, backend, degradation_override=None):
     node.create_subscription(Float32, '/obstacle_guard/processing_ms',
                              lambda m: result.latency_ms.append((time.monotonic() - t0, m.data)), 50)
     set_params = node.create_client(SetParameters, '/degradation_injector/set_parameters')
+    raw_frames = []
+    node.create_subscription(PointCloud2, '/lidar/points_raw', lambda m: raw_frames.append(1),
+                             qos_profile_sensor_data)
     try:
-        # TODO(shubham): wait for the first /lidar/points_raw frame instead of
-        # a fixed warm-up, and fail the run if it never arrives (an
-        # infrastructure failure must not look like a guard failure).
-        warmup_s = float(scenario.get('warmup_s', 5.0))
+        # Wait for the simulator's first LiDAR frame instead of a fixed
+        # warm-up. If it never arrives, that is an infrastructure failure and
+        # must not look like a guard failure.
+        deadline = time.monotonic() + float(scenario.get('startup_timeout_s', 60.0))
+        while not raw_frames:
+            if time.monotonic() > deadline:
+                raise InfrastructureError(f'{scenario["id"]}: no /lidar/points_raw frame from the simulator')
+            rclpy.spin_once(node, timeout_sec=0.05)
+        # Short settle after the first frame so the injector and guard are
+        # running steadily before the scenario timeline starts.
+        warmup_s = float(scenario.get('warmup_s', 2.0))
         events = sorted(scenario.get('events') or [], key=lambda e: e['at_s'])
         end = warmup_s + float(scenario['duration_s'])
         t0 = time.monotonic()
+        result.stops.clear()
+        result.states.clear()
+        result.nearest.clear()
+        result.latency_ms.clear()
         result.last_event_t = warmup_s
         while time.monotonic() - t0 < end:
             now = time.monotonic() - t0
@@ -180,7 +205,9 @@ def evaluate(scenario, result):
         fails.append(f'stop was {not exp["final_stop"]} in {len(wrong)}/{len(stops)} msgs after settling')
     if 'final_state' in exp:
         states = [s for t, s in result.states if t >= window_start]
-        if states and states[-1] != exp['final_state']:
+        if not states:
+            fails.append(f'no /state messages after t={window_start:.1f}s')
+        elif states[-1] != exp['final_state']:
             fails.append(f'final state {states[-1]} != {exp["final_state"]}')
     if 'nearest_m' in exp:
         vals = [d for t, d in result.nearest if t >= window_start]

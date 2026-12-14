@@ -3,7 +3,7 @@ title: LiDAR stops publishing mid-run, guard falls back to STOP
 rationale: SG2. Frozen data must never look like a clear path. Uses a steady clock watchdog, so it also works when the simulator itself freezes.
 requirements: [REQ-05]
 hazards: [H2]
-review: {status: pending, origin: llm, reviewed_by: "", note: "Drafted with an AI assistant during scaffolding. Check geometry, expectations and requirement links, then move to accepted/ and sign."}
+review: {status: accepted, origin: llm, reviewed_by: "Shubham Petkar", note: "Box at 8 m is outside the field, so the state is OK before the freeze; after it the steady-clock watchdog must give FAULT_STALE. settle_s 1.0 > 300 ms timeout."}
 obstacles:
   - {shape: box, size: [0.5, 0.6, 1.0], position: [8.25, 0.0, 0.5]}
 events:
